@@ -1,44 +1,56 @@
 # doc_cpmpas
 # DocCompass
 
-AI-powered documentation and PDF navigator with an interactive **voice tutor**. Paste a documentation URL or drag-and-drop a local PDF, and DocCompass transforms it into an interactive **knowledge graph**, **section tree**, and **step-by-step learning roadmap** — with the ability to click any node, ask a question by voice, and get a spoken explanation.
+AI-powered documentation navigator. Paste a documentation URL and DocCompass transforms it into an interactive **knowledge graph** with topic questions and optional browser voice controls. PDF input, hierarchical section trees and AI-generated learning roadmaps are planned.
 
 Built as a practical full-stack AI engineering project covering **MCP (Model Context Protocol)**, **AI Agent workflows**, **Context Caching**, and **Automated Evals**.
 
-## Features
+## Features and plans
 
-- **Dual Input (URL + PDF):** Parses live technical documentation pages (`cheerio`) and local PDF files via drag-and-drop (`multer` + `pdf-parse`).
-- **Interactive Visualization:** Converts unstructured docs into a draggable knowledge graph (`@xyflow/react`), collapsible section tree, and learning roadmap with anchor links or PDF page references.
-- **Voice Q&A Tutor:** Click any node in the graph, press the mic button to ask a question about that specific section (Web Speech API), and receive a concise spoken explanation generated via Python `edge-tts`.
-- **Custom MCP Server:** Exposes documentation-parsing and roadmap-building tools with strict `zod` schema validation.
-- **Provider-Agnostic LLM Layer:** Configured for **DeepSeek API** out of the box (with automatic context caching) via the standard OpenAI SDK; easily switchable to Anthropic, OpenAI, or Hugging Face through `.env`.
-- **No-Hallucination Evals:** Automated test suite verifying JSON graph schema validity and confirming that extracted links/page numbers exist in the source document.
+- **Dual Input (URL + PDF):** URL parsing is implemented; PDF drag-and-drop is planned.
+- **Interactive Visualization:** An interactive knowledge graph (`@xyflow/react`), topic checklist, favorites and source anchors are implemented; hierarchical section trees and generated roadmaps are planned.
+- **Voice Q&A Tutor:** Questions are answered using the selected topic's summary. Supported browsers can transcribe a question and speak the answer.
+- **Custom MCP Server and automated evals:** Planned.
+- **LLM Layer:** Uses the OpenAI-compatible SDK with DeepSeek configuration.
 
 ## Architecture
 
+### Frontend implementation
+
+The current frontend is a React/Vite single-page application in `frontend/`. It supports URL analysis, topic selection, a topic checklist and favorites, and questions about a topic. PDF uploads and MCP are not implemented.
+
+- `src/App.jsx` owns the URL form, request/loading/error state, selected topic, example map, checklist, favorites and responsive workspace UI. Progress and favorites are in-memory only.
+- `src/api.js` calls `POST /api/analyze-url` and `POST /api/ask`, checks responses and surfaces server errors.
+- `src/graph.js` converts the API graph to a radial React Flow layout and builds links to available source anchors.
+- `src/i18n.js` provides Russian, Ukrainian and English interface strings and localized example content.
+- `src/styles.css` defines the dark theme and desktop, tablet and mobile layouts.
+- `vite.config.js` proxies `/api` to `http://localhost:3001` during development. For a production deployment, route `/api` to the backend on the same origin.
+
+The initial map is explicitly an example, not a result from the API. After analysis, selecting a topic shows its summary; a source link appears only when the backend returned an anchor. The checklist follows the returned topic order, not an AI-generated curriculum. Questions are answered using the selected topic's generated summary, not the complete source document, so answers may lack context. Browser speech recognition supports voice input where available; browser speech synthesis can read answers aloud. The backend needs a configured LLM key for analysis and answers.
+
+The language selector defaults to the browser language when supported (Russian, Ukrainian or English), otherwise English, and remembers the selection in local storage when available. Voice input and playback use the selected language. Imported document content, API error details and model answers are not automatically translated; choose a matching interface language for speech playback.
+
 ```text
 doc-compass/
-├── backend/    # Node.js (JS, ESM): Express API, MCP server, Cheerio/PDF parsers, Zod, DeepSeek API
-├── ml/         # Python: lightweight TTS worker (edge-tts), invoked via child_process.spawn
-├── evals/      # Automated evaluation scripts (schema checks, link/page grounding)
-└── frontend/   # React (JS + Vite): Tailwind CSS, React Flow graph, drag-and-drop, voice UI
+├── backend/    # Node.js (JS, ESM): Express API, URL parser and DeepSeek API
+└── frontend/   # React (JS + Vite): responsive URL analysis and React Flow graph
 ```
 
 ## Tech Stack
 
-- **Backend:** Node.js (JavaScript, ESM), Express, `@modelcontextprotocol/sdk`, `cheerio`, `pdf-parse`, `multer`, `zod`, `openai` SDK
-- **ML / Audio:** Python, `edge-tts` (zero-HTTP overhead via `child_process.spawn`)
-- **Frontend:** React (JavaScript), Vite, Tailwind CSS, `@xyflow/react`, `lucide-react`, Web Speech API
+- **Backend:** Node.js (JavaScript, ESM), Express, Cheerio, OpenAI SDK
+- **Frontend:** React (JavaScript), Vite, CSS, `@xyflow/react`, `lucide-react`
 
 ## Installation
 
-1. **Clone the repository and configure `.env`:**
-   ```bash
-   git clone [https://github.com/Egorzhmurov/doc-compass.git](https://github.com/Egorzhmurov/doc-compass.git)
-   cd doc-compass
-   cp .env.example .env
+1. **Create `.env` in the repository root:**
+   ```dotenv
+   PORT=3001
+   LLM_API_KEY=your_key
+   LLM_BASE_URL=https://api.deepseek.com
+   LLM_MODEL=deepseek-chat
    ```
-   Open `.env` and paste your DeepSeek API key into `LLM_API_KEY`.
+   Replace `your_key` locally with your DeepSeek API key. Do not commit the file.
 
 2. **Install backend dependencies:**
    ```bash
@@ -46,18 +58,7 @@ doc-compass/
    npm install
    ```
 
-3. **Set up the Python TTS worker:**
-   ```bash
-   cd ../ml
-   python -m venv venv
-   # Windows PowerShell:
-   .\venv\Scripts\Activate.ps1
-   # macOS / Linux:
-   # source venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-4. **Install frontend dependencies:**
+3. **Install frontend dependencies:**
    ```bash
    cd ../frontend
    npm install
@@ -65,7 +66,7 @@ doc-compass/
 
 ## Running Locally
 
-You only need **two terminals** (the Python TTS worker is spawned automatically by Node.js on demand):
+Use two terminals:
 
 1. **Terminal 1 — Start the Backend API (`http://localhost:3001`):**
    ```bash
@@ -79,25 +80,14 @@ You only need **two terminals** (the Python TTS worker is spawned automatically 
    npm run dev
    ```
 
-3. **(Optional) Test the MCP Server with MCP Inspector:**
-   ```bash
-   cd backend
-   npx @modelcontextprotocol/inspector node src/mcp.js
-   ```
-
 ## Usage
 
-1. **Open the app** in Chrome or Edge at `http://localhost:5173` (Chromium-based browsers are recommended for full Web Speech API support).
-2. **Load your documentation:**
-   - Paste any technical documentation **URL** into the search bar and press **Enter**, **OR**
-   - **Drag-and-drop** a local `.pdf` file into the upload zone.
-3. **Explore the generated structure:**
-   - Navigate the interactive **Knowledge Graph** (zoom, pan, and click nodes).
-   - Browse the **Section Tree** or follow the **Learning Roadmap** with direct anchor links (for URLs) or page references (for PDFs).
-4. **Ask the Voice Tutor:**
-   - Click any node/section you want clarified.
-   - Hold or click the **Microphone button** and ask your question out loud (e.g., *"Explain how this middleware works"*).
-   - Listen to the concise spoken explanation generated by DeepSeek + `edge-tts` with live waveform playback.
+1. Open `http://localhost:5173`; the initial graph is an example.
+2. Paste a public documentation URL and select **Разведать**.
+3. Pan or zoom the graph, select a topic and mark topics as studied or save them as favorites. When available, the source link opens its heading.
+4. Type a question about the selected topic, or dictate it in a browser that supports speech recognition. Send it to the assistant and use the audio control to read its response aloud if your browser supports speech synthesis.
+
+The development proxy assumes the backend uses port 3001. If `PORT` differs, update the proxy target in `frontend/vite.config.js` to match.
 
 ## Roadmap
 

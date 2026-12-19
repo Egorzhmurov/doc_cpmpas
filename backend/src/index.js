@@ -32,6 +32,40 @@ app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
+app.post("/api/ask", async (req, res) => {
+  const { title, topic, summary, question } = req.body || {};
+  if (
+    [title, topic, summary, question].some((value) => typeof value !== "string") ||
+    !title.trim() || !topic.trim() || !question.trim() ||
+    title.length > 500 || topic.length > 500 || summary.length > 5000 || question.length > 2000
+  ) {
+    return res.status(400).json({ error: "A valid document, topic and question are required" });
+  }
+
+  try {
+    const completion = await client.chat.completions.create({
+      model: process.env.LLM_MODEL || "deepseek-chat",
+      messages: [
+        {
+          role: "system",
+          content: "Answer the question using the provided topic summary as context. The summary may be incomplete: do not claim details are in the source unless the summary supports them. If the context is insufficient, say so. Reply in the language of the question.",
+        },
+        {
+          role: "user",
+          content: JSON.stringify({ title, topic, summary, question }),
+        },
+      ],
+    });
+    const answer = completion.choices[0]?.message?.content?.trim();
+    if (!answer) {
+      throw new Error("The LLM returned an empty response");
+    }
+    return res.status(200).json({ answer });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 app.post("/api/analyze-url", async (req, res) => {
   const url = req.body?.url;
 
