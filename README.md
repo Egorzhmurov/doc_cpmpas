@@ -23,7 +23,7 @@ The current frontend is a React/Vite single-page application in `frontend/`. It 
 - `src/components/` contains the header, sidebar, URL form, knowledge map, assistant panel and roadmap.
 - `src/services/api.js` calls `POST /api/analyze-url` and `POST /api/ask`, checks responses and surfaces server errors.
 - `src/utils/graph.js` converts the API graph to a radial React Flow layout and builds links to available source anchors.
-- `src/i18n/` provides Russian, Ukrainian and English interface strings and localized example content.
+- `src/lenguages/` provides Russian, Ukrainian and English interface strings and localized example content.
 - `src/styles/main.css` defines the dark theme and desktop, tablet and mobile layouts.
 - `vite.config.js` proxies `/api` to `http://localhost:3001` during development. For a production deployment, route `/api` to the backend on the same origin.
 

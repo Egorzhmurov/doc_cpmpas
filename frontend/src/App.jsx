@@ -6,7 +6,7 @@ import Roadmap from "./components/Roadmap.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import UrlForm from "./components/UrlForm.jsx";
 import { analyzeUrl, askTopic, isHttpUrl } from "./services/api.js";
-import { languageKey, locales, makeDemo, messages, resolveLanguage } from "./i18n/index.js";
+import { languageKey, locales, makeDemo, messages, resolveLanguage } from "./lenguages/index.js";
 
 function App() {
   const [language, setLanguage] = useState(() => {
