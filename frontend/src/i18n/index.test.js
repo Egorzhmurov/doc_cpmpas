@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeDemo, messages, resolveLanguage } from "./i18n.js";
+import { makeDemo, messages, resolveLanguage } from "./index.js";
 
 test("saved language takes precedence over browser language with English fallback", () => {
   assert.equal(resolveLanguage("uk", "en-US"), "uk");

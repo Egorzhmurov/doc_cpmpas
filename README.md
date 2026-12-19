@@ -19,11 +19,12 @@ Built as a practical full-stack AI engineering project covering **MCP (Model Con
 
 The current frontend is a React/Vite single-page application in `frontend/`. It supports URL analysis, topic selection, a topic checklist and favorites, and questions about a topic. PDF uploads and MCP are not implemented.
 
-- `src/App.jsx` owns the URL form, request/loading/error state, selected topic, example map, checklist, favorites and responsive workspace UI. Progress and favorites are in-memory only.
-- `src/api.js` calls `POST /api/analyze-url` and `POST /api/ask`, checks responses and surfaces server errors.
-- `src/graph.js` converts the API graph to a radial React Flow layout and builds links to available source anchors.
-- `src/i18n.js` provides Russian, Ukrainian and English interface strings and localized example content.
-- `src/styles.css` defines the dark theme and desktop, tablet and mobile layouts.
+- `src/App.jsx` owns shared request, language, selection, voice and progress state. Progress and favorites are in-memory only.
+- `src/components/` contains the header, sidebar, URL form, knowledge map, assistant panel and roadmap.
+- `src/services/api.js` calls `POST /api/analyze-url` and `POST /api/ask`, checks responses and surfaces server errors.
+- `src/utils/graph.js` converts the API graph to a radial React Flow layout and builds links to available source anchors.
+- `src/i18n/` provides Russian, Ukrainian and English interface strings and localized example content.
+- `src/styles/main.css` defines the dark theme and desktop, tablet and mobile layouts.
 - `vite.config.js` proxies `/api` to `http://localhost:3001` during development. For a production deployment, route `/api` to the backend on the same origin.
 
 The initial map is explicitly an example, not a result from the API. After analysis, selecting a topic shows its summary; a source link appears only when the backend returned an anchor. The checklist follows the returned topic order, not an AI-generated curriculum. Questions are answered using the selected topic's generated summary, not the complete source document, so answers may lack context. Browser speech recognition supports voice input where available; browser speech synthesis can read answers aloud. The backend needs a configured LLM key for analysis and answers.
