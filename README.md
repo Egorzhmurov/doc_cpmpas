@@ -263,3 +263,7 @@ The local and browser voices remain selectable. See Microsoft's
 [Speech REST documentation](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/rest-text-to-speech)
 for resource setup, supported regions and pricing.
 See `backend/README.md` for limits, privacy and configuration.
+
+
+
+# [Click here to visit the website](https://doc-compass-bay.vercel.app/)
