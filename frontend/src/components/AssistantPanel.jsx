@@ -1,9 +1,11 @@
-import { Atom, CircleHelp, Headphones, LoaderCircle, Mic, MicOff, Pause, Play, Send, Volume2 } from "lucide-react";
+import { Atom, CircleHelp, Headphones, LoaderCircle, Mic, Pause, Play, Send, Volume2 } from "lucide-react";
+import VoiceTraining from "./VoiceTraining.jsx";
 
 export default function AssistantPanel({
   t, result, selected, answer, error, asking, question, onQuestionChange,
-  onSubmit, recording, onToggleRecording, recognitionAvailable, speaking,
-  onToggleSpeech, hasSpeech,
+  onSubmit, localSpeechStatus, localSpeechSupported, onToggleLocalSpeech, onCancelLocalSpeech, speaking,
+  onToggleSpeech, hasSpeech, voiceWarning, speechProvider, onSpeechProviderChange, localTtsStatus,
+  language, personalSpeech, onPersonalSpeechChange, voiceSampleRecording, onVoiceSampleRecordingChange,
 }) {
   return (
     <section className="assistant-panel">
@@ -13,11 +15,20 @@ export default function AssistantPanel({
       {error && <p role="alert" className="ask-error">{error}</p>}
       {asking && <p role="status" className="topic-summary">{t.thinking}</p>}
       <form className="question-form" onSubmit={onSubmit}>
-        <button type="button" className={`mic-button ${recording ? "recording" : ""}`} onClick={onToggleRecording} disabled={!result || !selected || asking || !recognitionAvailable} aria-label={recording ? t.stopRecording : t.dictate} title={recognitionAvailable ? t.dictate : t.recognitionUnsupported}>{recording ? <MicOff size={19} /> : <Mic size={19} />}</button>
-        <input value={question} onChange={(event) => onQuestionChange(event.target.value)} placeholder={recording ? t.listening : t.questionPlaceholder} disabled={!result || !selected || asking} maxLength={2000} aria-label={t.questionLabel} />
-        <button type="submit" className="send-button" disabled={!result || !selected || !question.trim() || asking} aria-label={t.sendQuestion}>{asking ? <LoaderCircle size={18} className="spin" /> : <Send size={18} />}</button>
+        <button type="button" className={`mic-button ${localSpeechStatus === "recording" ? "recording" : ""}`} onClick={onToggleLocalSpeech} disabled={!result || !selected || asking || !localSpeechSupported || voiceSampleRecording || Boolean(localSpeechStatus && localSpeechStatus !== "recording")} aria-pressed={localSpeechStatus === "recording"} aria-label={localSpeechStatus === "recording" ? t.localSpeechFinish : t.dictate} title={!localSpeechSupported ? t.localSpeechUnsupported : localSpeechStatus === "recording" ? t.localSpeechFinish : t.dictate}><Mic size={19} /></button>
+        <input value={question} onChange={(event) => onQuestionChange(event.target.value)} placeholder={localSpeechStatus === "recording" ? t.listening : t.questionPlaceholder} disabled={!result || !selected || asking || Boolean(localSpeechStatus)} maxLength={2000} aria-label={t.questionLabel} />
+        <button type="submit" className="send-button" disabled={!result || !selected || !question.trim() || question.length > 2000 || asking || Boolean(localSpeechStatus)} aria-label={t.sendQuestion}>{asking ? <LoaderCircle size={18} className="spin" /> : <Send size={18} />}</button>
       </form>
-      <div className="assistant-footer"><span>{recording ? t.listeningQuestion : !recognitionAvailable ? t.voiceUnavailable : t.voiceHint}</span><button type="button" onClick={onToggleSpeech} disabled={!answer || !hasSpeech}>{speaking ? <Pause size={14} /> : <Play size={14} />} {speaking ? t.stop : t.speak} <Volume2 size={14} /></button></div>
+      {localSpeechStatus && <p role="status" className={`topic-summary ${localSpeechStatus === "recording" ? "recording-status" : ""}`}>{t[`localSpeech${localSpeechStatus[0].toUpperCase()}${localSpeechStatus.slice(1)}`]}</p>}
+      <div className="assistant-footer"><span>{localSpeechSupported ? t.voiceHint : t.localSpeechUnsupported}</span><button type="button" onClick={onToggleSpeech} disabled={!answer || !hasSpeech}>{speaking ? <Pause size={14} /> : <Play size={14} />} {speaking ? t.stop : t.speak} <Volume2 size={14} /></button></div>
+      <div className="local-speech">
+        {localSpeechStatus && <button type="button" onClick={onCancelLocalSpeech}>{t.localSpeechCancel}</button>}
+        <span>{localSpeechSupported ? t.localSpeechDisclosure : t.localSpeechUnsupported}</span>
+      </div>
+      {localSpeechSupported && !localSpeechStatus && <VoiceTraining t={t} language={language} personal={personalSpeech} onPersonalChange={onPersonalSpeechChange} onRecordingChange={onVoiceSampleRecordingChange} />}
+      {answer && <label className="speech-voice">{t.speechVoice} <select value={speechProvider} onChange={onSpeechProviderChange}><option value="local">{t.localTtsVoice}</option><option value="ostap">{t.ostapVoice}</option><option value="browser">{t.browserVoice}</option></select></label>}
+      {localTtsStatus && <p role="status" className="topic-summary">{t[`localTts${localTtsStatus[0].toUpperCase()}${localTtsStatus.slice(1)}`]}</p>}
+      {answer && voiceWarning && <p role="status" className="topic-summary">{voiceWarning}</p>}
     </section>
   );
 }
