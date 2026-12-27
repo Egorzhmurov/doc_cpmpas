@@ -23,7 +23,7 @@ test("question endpoint validates input and sends the selected topic context to 
   await new Promise((resolve) => reservation.close(resolve));
 
   const child = spawn(process.execPath, [fileURLToPath(new URL("../src/index.js", import.meta.url))], {
-    env: { ...process.env, PORT: String(port), LLM_API_KEY: "test-key", LLM_BASE_URL: `http://127.0.0.1:${mock.address().port}/v1` },
+    env: { ...process.env, PORT: String(port), DB_PATH: ":memory:", JWT_SECRET: "test-secret-with-at-least-32-characters", NODE_ENV: "test", LLM_API_KEY: "test-key", LLM_BASE_URL: `http://127.0.0.1:${mock.address().port}/v1` },
     stdio: "ignore",
   });
   t.after(async () => {

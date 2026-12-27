@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeUrl, askTopic, isHttpUrl } from "./api.js";
+import { analyzeUrl, askTopic, isHttpUrl, searchVideos, synthesizeOstap } from "./api.js";
 
 test("accepts HTTP URLs only", () => {
   assert.equal(isHttpUrl("https://example.com/docs"), true);
@@ -37,6 +37,16 @@ test("surfaces API errors and rejects graphs with broken connections", async (t)
   await assert.rejects(analyzeUrl("https://example.com"), /invalid connections/);
 });
 
+test("maps the missing LLM configuration error without masking other 503 errors", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: "LLM is not configured", code: "LLM_NOT_CONFIGURED" }), { status: 503 });
+  await assert.rejects(analyzeUrl("https://example.com"), { code: "llmNotConfigured" });
+  await assert.rejects(askTopic({ title: "Docs", topic: "A", summary: "", question: "Why?" }), { code: "llmNotConfigured" });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: "Maintenance" }), { status: 503 });
+  await assert.rejects(analyzeUrl("https://example.com"), { code: "serverError", detail: "Maintenance" });
+});
+
 test("sends a topic question and rejects empty answers", async (t) => {
   const originalFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = originalFetch; });
@@ -49,4 +59,32 @@ test("sends a topic question and rejects empty answers", async (t) => {
   assert.equal(await askTopic(request), "An answer");
   globalThis.fetch = async () => new Response(JSON.stringify({ answer: "" }), { status: 200 });
   await assert.rejects(askTopic(request), /пустой ответ/);
+});
+
+test("video results require an explicit language status", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const video = { id: "abcdefghijk", title: "React intro", channel: "Teacher", publishedAt: "2025-01-01", url: "https://www.youtube.com/watch?v=abcdefghijk" };
+  const request = { documentId: "doc", topicId: "intro", language: "en" };
+  globalThis.fetch = async () => new Response(JSON.stringify({ videos: [{ ...video, languageStatus: "unknown" }] }), { status: 200 });
+  assert.equal((await searchVideos(request))[0].languageStatus, "unknown");
+  globalThis.fetch = async () => new Response(JSON.stringify({ videos: [video] }), { status: 200 });
+  await assert.rejects(searchVideos(request), { code: "invalidResponse" });
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "VIDEO_RATE_LIMITED" }), { status: 503 });
+  await assert.rejects(searchVideos(request), { code: "videoRateLimited" });
+});
+
+test("sends text for Ostap and maps missing configuration and outdated backend", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/speech");
+    assert.deepEqual(JSON.parse(options.body), { text: "Вітаю!" });
+    return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/mpeg" } });
+  };
+  assert.equal((await synthesizeOstap("Вітаю!")).size, 3);
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: "SPEECH_NOT_CONFIGURED" }), { status: 503 });
+  await assert.rejects(synthesizeOstap("Вітаю!"), { code: "ostapNotConfigured" });
+  globalThis.fetch = async () => new Response("Not found", { status: 404 });
+  await assert.rejects(synthesizeOstap("Вітаю!"), { code: "ostapBackendOutdated" });
 });
